@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="HireLine.Tests/HireLine.Tests.csproj" />
+  <Project Path="HireLine/HireLine.csproj" />
+</Solution>
