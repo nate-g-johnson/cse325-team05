@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using HireLine.Components;
 using HireLine.Components.Account;
@@ -24,6 +25,11 @@ builder.Services.AddAuthentication(options =>
     .AddIdentityCookies();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+
+// SQLite creates the database file but not its folder, such as /home/data on Azure.
+var databaseFile = Path.GetFullPath(new SqliteConnectionStringBuilder(connectionString).DataSource);
+Directory.CreateDirectory(Path.GetDirectoryName(databaseFile)!);
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
