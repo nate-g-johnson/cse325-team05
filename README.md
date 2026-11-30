@@ -1,5 +1,7 @@
 # HireLine: Job Application Tracker
 
+[![Build and test](https://github.com/nate-g-johnson/cse325-team05/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nate-g-johnson/cse325-team05/actions/workflows/ci.yml)
+
 **Team 05:** Nathan Johnson, Jared Morillo, Katherine Gonzalez
 
 HireLine is a web app that helps people keep track of the jobs they apply to. Looking for a job gets messy fast, with different companies, dates, and interviews to remember. With HireLine you can see every application in one place and know what to do next.
