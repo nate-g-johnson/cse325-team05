@@ -8,11 +8,11 @@
 @inject JobApplicationService ApplicationService
 @inject AuthenticationStateProvider AuthStateProvider
 
-<PageTitle>Interviews</PageTitle>
+<PageTitle>Interviews and reminders</PageTitle>
 
 @if (notFound)
 {
-    <h1>Interviews</h1>
+    <h1>Interviews and reminders</h1>
     <div class="alert alert-warning">
         We couldn't find that application. <a href="applications">Back to my applications</a>
     </div>
@@ -27,6 +27,7 @@ else
     <p><a href="applications">Back to my applications</a></p>
 
     <InterviewList @key="application.Id" ApplicationId="application.Id" />
+    <ReminderList @key="@($"reminders-{application.Id}")" ApplicationId="application.Id" />
 }
 
 @code {

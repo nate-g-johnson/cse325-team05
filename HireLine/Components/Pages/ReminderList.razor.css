@@ -1,0 +1,41 @@
+.reminder-card,
+.reminder-form {
+    background-color: var(--hl-surface);
+    border: 1px solid var(--hl-border);
+    border-radius: 0.5rem;
+    max-width: 700px;
+}
+
+.reminder-card {
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.reminder-form {
+    padding: 1.5rem;
+}
+
+.reminder-overdue {
+    border: 2px solid var(--hl-overdue-text);
+    border-left-width: 6px;
+}
+
+.reminder-badge {
+    display: inline-block;
+    margin-left: 0.5rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: var(--hl-text-sm);
+    font-weight: bold;
+}
+
+.badge-overdue {
+    background-color: var(--hl-overdue-bg);
+    color: var(--hl-overdue-text);
+}
+
+.badge-done {
+    border: 1px solid var(--hl-status-finished);
+    color: var(--hl-status-finished);
+}

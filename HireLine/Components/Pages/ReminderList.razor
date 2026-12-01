@@ -1,0 +1,199 @@
+@* The follow-up reminders section for one job application: list, add, edit, mark done and delete.
+   Use it on an interactive page: <ReminderList ApplicationId="Id" /> *@
+@using System.Security.Claims
+@using HireLine.Models
+@using HireLine.Services
+@inject ReminderService ReminderService
+@inject AuthenticationStateProvider AuthStateProvider
+
+<section aria-labelledby="reminders-heading" class="mb-4">
+    <h2 id="reminders-heading">Follow-up reminders</h2>
+
+    @if (errorMessage is not null)
+    {
+        <div class="alert alert-danger" role="alert">@errorMessage</div>
+    }
+
+    @if (reminders is null)
+    {
+        <p>Loading...</p>
+    }
+    else if (reminders.Count == 0)
+    {
+        <p>No reminders yet.</p>
+    }
+    else
+    {
+        <ul class="list-unstyled">
+            @foreach (var reminder in reminders)
+            {
+                <li class="reminder-card @(reminder.IsOverdue ? "reminder-overdue" : "")" @key="reminder.Id">
+                    <strong>Due @FormatDate(reminder.DueDate)</strong>
+
+                    @* The status is written out so it doesn't depend on color alone. *@
+                    @if (reminder.IsOverdue)
+                    {
+                        <span class="reminder-badge badge-overdue"><span aria-hidden="true">&#9888;</span> Overdue</span>
+                    }
+                    else if (reminder.IsCompleted)
+                    {
+                        <span class="reminder-badge badge-done"><span aria-hidden="true">&#10003;</span> Done</span>
+                    }
+
+                    <div>@reminder.Note</div>
+
+                    @if (deletingId == reminder.Id)
+                    {
+                        <div class="mt-2" role="alert">
+                            <span class="me-2">Delete this reminder?</span>
+                            <button type="button" class="btn btn-sm btn-danger me-2" @onclick="() => DeleteAsync(reminder.Id)">Yes, delete</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => deletingId = null">Keep it</button>
+                        </div>
+                    }
+                    else
+                    {
+                        var doneText = reminder.IsCompleted ? "Mark as not done" : "Mark as done";
+
+                        <div class="mt-2">
+                            <button type="button" class="btn btn-sm btn-primary me-2"
+                                    aria-label="@($"{doneText}: {reminder.Note}")"
+                                    @onclick="() => ToggleDoneAsync(reminder)">@doneText</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary me-2"
+                                    aria-label="@($"Edit reminder: {reminder.Note}")"
+                                    @onclick="() => StartEdit(reminder)">Edit</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                    aria-label="@($"Delete reminder: {reminder.Note}")"
+                                    @onclick="() => deletingId = reminder.Id">Delete</button>
+                        </div>
+                    }
+                </li>
+            }
+        </ul>
+    }
+
+    @if (form is null)
+    {
+        <button type="button" class="btn btn-primary" @onclick="StartAdd">Add reminder</button>
+    }
+    else
+    {
+        <div class="reminder-form">
+            <EditForm Model="form" OnValidSubmit="SaveAsync">
+                <DataAnnotationsValidator />
+                <h3>@(form.Id == 0 ? "Add reminder" : "Edit reminder")</h3>
+
+                <div role="alert" aria-live="polite">
+                    <ValidationSummary class="text-danger" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="reminder-date">Due date *</label>
+                    <InputDate id="reminder-date" class="form-control"
+                               ParsingErrorMessage="Enter the due date." @bind-Value="form.DueDate" />
+                    <ValidationMessage For="() => form.DueDate" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="reminder-note">Note *</label>
+                    <InputText id="reminder-note" class="form-control" @bind-Value="form.Note" />
+                    <ValidationMessage For="() => form.Note" />
+                </div>
+
+                <button type="submit" class="btn btn-primary me-2">Save reminder</button>
+                <button type="button" class="btn btn-outline-primary" @onclick="() => form = null">Cancel</button>
+            </EditForm>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public int ApplicationId { get; set; }
+
+    private List<Reminder>? reminders;
+    private Reminder? form;       // null when the add/edit form is closed
+    private int? deletingId;      // the reminder waiting for delete confirmation
+    private string? userId;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        reminders = userId is null
+            ? new()
+            : await ReminderService.GetForApplicationAsync(ApplicationId, userId);
+    }
+
+    private void StartAdd()
+    {
+        errorMessage = null;
+        form = new Reminder
+        {
+            JobApplicationId = ApplicationId,
+            DueDate = DateTime.Today.AddDays(1)
+        };
+    }
+
+    private void StartEdit(Reminder reminder)
+    {
+        errorMessage = null;
+        // Edit a copy so Cancel leaves the list unchanged.
+        form = new Reminder
+        {
+            Id = reminder.Id,
+            JobApplicationId = reminder.JobApplicationId,
+            DueDate = reminder.DueDate,
+            Note = reminder.Note
+        };
+    }
+
+    private async Task SaveAsync()
+    {
+        if (userId is null || form is null) return;
+
+        var saved = form.Id == 0
+            ? await ReminderService.CreateAsync(form, userId)
+            : await ReminderService.UpdateAsync(form, userId);
+
+        if (!saved)
+        {
+            errorMessage = "We couldn't save that reminder. Please reload the page and try again.";
+            return;
+        }
+
+        errorMessage = null;
+        form = null;
+        await LoadAsync();
+    }
+
+    private async Task ToggleDoneAsync(Reminder reminder)
+    {
+        if (userId is null) return;
+
+        var saved = await ReminderService.SetCompletedAsync(reminder.Id, !reminder.IsCompleted, userId);
+        errorMessage = saved ? null : "We couldn't find that reminder.";
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        if (userId is null) return;
+
+        var deleted = await ReminderService.DeleteAsync(id, userId);
+        errorMessage = deleted ? null : "We couldn't find that reminder.";
+
+        deletingId = null;
+        if (form?.Id == id) form = null;
+        await LoadAsync();
+    }
+
+    private static string FormatDate(DateTime date)
+    {
+        return date.ToString("dd MMM yyyy");
+    }
+}
