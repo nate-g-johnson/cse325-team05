@@ -16,9 +16,37 @@
     <a class="btn btn-primary" href="applications/new">Add application</a>
 </div>
 
+<div class="row mb-3">
+    <div class="col-md-6 mb-2">
+        <label class="form-label" for="search">Search</label>
+        <input id="search" class="form-control" placeholder="Company or job title" @bind="searchText"
+               @bind:event="oninput" />
+    </div>
+    <div class="col-md-3 mb-2">
+        <label class="form-label" for="statusFilter">Status</label>
+        <select id="statusFilter" class="form-select" @bind="statusFilter">
+            <option value="">All</option>
+            @foreach (var status in Enum.GetValues<ApplicationStatus>())
+            {
+                <option value="@status">@status</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3 mb-2">
+        <label class="form-label" for="sortBy">Sort by</label>
+        <select id="sortBy" class="form-select" @bind="sortBy">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="company">Company (A-Z)</option>
+            <option value="status">Status</option>
+        </select>
+    </div>
+</div>
+
 @if (applications is null)
 {
     <p>Loading...</p>
+    
 }
 else if (applications.Count == 0)
 {
@@ -43,7 +71,7 @@ else
                 </tr>
             </thead>
             <tbody>
-                @foreach (var app in applications)
+                @foreach (var app in FilteredApplications)
                 {
                     <tr>
                         <td>@app.Company</td>
@@ -67,7 +95,7 @@ else
 
     @* Cards for mobile *@
     <div class="d-md-none">
-        @foreach (var app in applications)
+        @foreach (var app in FilteredApplications)
         {
             <div class="app-card">
                 <div class="d-flex justify-content-between align-items-start">
@@ -96,7 +124,30 @@ else
 @code {
     private List<JobApplication>? applications;
     private string? userId;
+    private string searchText = "";
+    private string statusFilter = "";
+    private string sortBy = "newest";
 
+    private IEnumerable<JobApplication> FilteredApplications
+    {
+        get
+        {
+            var query = applications!.Where(a =>
+                (string.IsNullOrWhiteSpace(searchText)
+                    || a.Company.Contains(searchText, StringComparison.OrdinalIgnoreCase)
+                    || a.JobTitle.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+                && (string.IsNullOrEmpty(statusFilter)
+                    || a.Status.ToString() == statusFilter));
+
+            return sortBy switch
+            {
+                "oldest" => query.OrderBy(a => a.DateApplied),
+                "company" => query.OrderBy(a => a.Company),
+                "status" => query.OrderBy(a => a.Status),
+                _ => query.OrderByDescending(a => a.DateApplied)
+            };
+        }
+    }
     protected override async Task OnInitializedAsync()
     {
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
