@@ -7,6 +7,7 @@
 @using HireLine.Services
 @inject JobApplicationService ApplicationService
 @inject AuthenticationStateProvider AuthStateProvider
+@inject IJSRuntime JS
 
 <PageTitle>Applications</PageTitle>
 
@@ -50,9 +51,12 @@ else
                         <td>@(app.Location ?? "-")</td>
                         <td>@FormatDate(app.DateApplied)</td>
                         <td><span class="@BadgeClass(app.Status)">@app.Status</span></td>
+    
                         <td>
                             <a href="applications/@app.Id">Details</a> ·
-                            <a href="applications/edit/@app.Id">Edit</a>
+                            <a href="applications/edit/@app.Id">Edit</a> ·
+                            <button type="button" class="btn btn-link p-0 align-baseline text-danger"
+                                    @onclick="() => HandleDelete(app)">Delete</button>
                         </td>
 
                     </tr>
@@ -70,12 +74,20 @@ else
                     <strong>@app.Company</strong>
                     <span class="@BadgeClass(app.Status)">@app.Status</span>
                 </div>
-                <div>@app.JobTitle</div>
+
+                <div>
+                    @app.JobTitle
+                </div>
+
                 <div class="text-muted small">
                     @(app.Location ?? "No location") · @FormatDate(app.DateApplied)
                 </div>
+
                 <a href="applications/@app.Id" class="small">Details</a> ·
-                <a href="applications/edit/@app.Id" class="small">Edit</a>
+                <a href="applications/edit/@app.Id" class="small">Edit</a> ·
+                <button type="button" class="btn btn-link p-0 small text-danger"
+                        @onclick="() => HandleDelete(app)">Delete</button>
+               
             </div>
         }
     </div>
@@ -83,11 +95,12 @@ else
 
 @code {
     private List<JobApplication>? applications;
+    private string? userId;
 
     protected override async Task OnInitializedAsync()
     {
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         // Not logged in (the [Authorize] attribute should already stop this)
         if (userId is null)
@@ -108,5 +121,19 @@ else
     private static string BadgeClass(ApplicationStatus status)
     {
         return "status-badge status-" + status.ToString().ToLower();
+    }
+    private async Task HandleDelete(JobApplication app)
+    {
+        if (userId is null) return;
+
+        var confirmed = await JS.InvokeAsync<bool>(
+            "confirm", $"Delete the application for {app.JobTitle} at {app.Company}? This cannot be undone.");
+        if (!confirmed) return;
+
+        var deleted = await ApplicationService.DeleteAsync(app.Id, userId);
+        if (deleted)
+        {
+            applications?.Remove(app);
+        }
     }
 }
