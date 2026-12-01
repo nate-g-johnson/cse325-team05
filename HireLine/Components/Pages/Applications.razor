@@ -50,7 +50,11 @@ else
                         <td>@(app.Location ?? "-")</td>
                         <td>@FormatDate(app.DateApplied)</td>
                         <td><span class="@BadgeClass(app.Status)">@app.Status</span></td>
-                        <td><a href="applications/edit/@app.Id">Edit</a></td>
+                        <td>
+                            <a href="applications/@app.Id">Details</a> ·
+                            <a href="applications/edit/@app.Id">Edit</a>
+                        </td>
+
                     </tr>
                 }
             </tbody>
@@ -70,6 +74,7 @@ else
                 <div class="text-muted small">
                     @(app.Location ?? "No location") · @FormatDate(app.DateApplied)
                 </div>
+                <a href="applications/@app.Id" class="small">Details</a> ·
                 <a href="applications/edit/@app.Id" class="small">Edit</a>
             </div>
         }
