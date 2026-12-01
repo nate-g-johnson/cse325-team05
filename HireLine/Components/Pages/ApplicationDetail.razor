@@ -1,0 +1,96 @@
+@page "/applications/{Id:int}" 
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using System.Security.Claims
+@using HireLine.Models
+@using HireLine.Services
+@inject JobApplicationService ApplicationService
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Application details</PageTitle>
+
+@if (notFound)
+{
+    <h1>Application details</h1>
+    <div class="alert alert-warning">
+        We couldn't find that application. <a href="applications">Back to my applications</a>
+    </div>
+}
+else if (application is null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <h1>@application.JobTitle at @application.Company</h1>
+
+    <p>
+        <a href="applications">Back to my applications</a> ·
+        <a href="applications/edit/@application.Id">Edit</a>
+    </p>
+
+    <dl class="row">
+        <dt class="col-sm-3">Status</dt>
+        <dd class="col-sm-9">
+            <span class="@BadgeClass(application.Status)">@application.Status</span>
+        </dd>
+
+        <dt class="col-sm-3">Location</dt>
+        <dd class="col-sm-9">@(application.Location ?? "-")</dd>
+
+        <dt class="col-sm-3">Salary range</dt>
+        <dd class="col-sm-9">@(application.SalaryRange ?? "-")</dd>
+
+        <dt class="col-sm-3">Date applied</dt>
+        <dd class="col-sm-9">@FormatDate(application.DateApplied)</dd>
+
+        <dt class="col-sm-3">Job post</dt>
+        <dd class="col-sm-9">
+            @if (string.IsNullOrWhiteSpace(application.PostingUrl))
+            {
+                <span>-</span>
+            }
+            else
+            {
+                <a href="@application.PostingUrl" target="_blank" rel="noopener noreferrer">
+                    View job post
+                </a>
+            }
+        </dd>
+
+        <dt class="col-sm-3">Notes</dt>
+        <dd class="col-sm-9" style="white-space: pre-wrap;">@(application.Notes ?? "-")</dd>
+    </dl>
+
+    <InterviewList @key="application.Id" ApplicationId="application.Id" />
+    @* TODO: add <ReminderList ApplicationId="application.Id" /> when Nathan pushes it *@
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private JobApplication? application;
+    private bool notFound;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        application = userId is null
+            ? null
+            : await ApplicationService.GetByIdAsync(Id, userId);
+        notFound = application is null;
+    }
+
+    private static string FormatDate(DateTime? date)
+    {
+        return date.HasValue ? date.Value.ToString("dd MMM yyyy") : "-";
+    }
+
+    private static string BadgeClass(ApplicationStatus status)
+    {
+        return "status-badge status-" + status.ToString().ToLower();
+    }
+}
