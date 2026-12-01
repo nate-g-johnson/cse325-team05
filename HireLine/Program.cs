@@ -36,6 +36,7 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 builder.Services.AddScoped<JobApplicationService>();
 builder.Services.AddScoped<InterviewService>();
+builder.Services.AddScoped<ReminderService>();
 
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
     {
