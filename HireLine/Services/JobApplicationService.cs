@@ -28,6 +28,21 @@ public class JobApplicationService
             .ToListAsync();
     }
 
+    /// <summary>Gets the user's applications with their interviews and reminders.</summary>
+    /// <param name="userId">Id of the logged-in user.</param>
+    /// <returns>The user's applications and related dashboard data.</returns>
+    public async Task<List<JobApplication>> GetForUserAsync(string userId)
+    {
+        return await _db.JobApplications
+            .AsNoTracking()
+            .Include(a => a.Interviews)
+            .Include(a => a.Reminders)
+            .AsSplitQuery()
+            .Where(a => a.UserId == userId)
+            .OrderByDescending(a => a.DateApplied)
+            .ToListAsync();
+    }
+
     /// <summary>Gets one application with its interviews and reminders.</summary>
     /// <param name="id">Id of the application.</param>
     /// <param name="userId">Id of the logged-in user.</param>
