@@ -1,0 +1,22 @@
+.interview-card,
+.interview-form {
+    background-color: var(--hl-surface);
+    border: 1px solid var(--hl-border);
+    border-radius: 0.5rem;
+    max-width: 700px;
+}
+
+.interview-card {
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.interview-form {
+    padding: 1.5rem;
+}
+
+.interview-notes {
+    color: var(--hl-text-muted);
+    white-space: pre-line;
+}

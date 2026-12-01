@@ -47,7 +47,7 @@ public static class SeedData
                     new Interview
                     {
                         ScheduledAt = today.AddDays(3).AddHours(10),
-                        Type = "Phone screen",
+                        Type = "Phone",
                         LocationOrLink = "https://example.com/meet"
                     }
                 },

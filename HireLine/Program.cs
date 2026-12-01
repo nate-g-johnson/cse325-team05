@@ -35,6 +35,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 builder.Services.AddScoped<JobApplicationService>();
+builder.Services.AddScoped<InterviewService>();
 
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
     {
