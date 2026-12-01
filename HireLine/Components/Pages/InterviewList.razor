@@ -1,0 +1,222 @@
+@* The interviews section for one job application: list, add, edit and delete.
+   Use it on an interactive page: <InterviewList ApplicationId="Id" /> *@
+@using System.Security.Claims
+@using HireLine.Models
+@using HireLine.Services
+@inject InterviewService InterviewService
+@inject AuthenticationStateProvider AuthStateProvider
+
+<section aria-labelledby="interviews-heading" class="mb-4">
+    <h2 id="interviews-heading">Interviews</h2>
+
+    @if (errorMessage is not null)
+    {
+        <div class="alert alert-danger" role="alert">@errorMessage</div>
+    }
+
+    @if (interviews is null)
+    {
+        <p>Loading...</p>
+    }
+    else if (interviews.Count == 0)
+    {
+        <p>No interviews yet.</p>
+    }
+    else
+    {
+        <ul class="list-unstyled">
+            @foreach (var interview in interviews)
+            {
+                <li class="interview-card" @key="interview.Id">
+                    <strong>@FormatDate(interview.ScheduledAt)</strong>
+                    <span>· @interview.Type</span>
+
+                    @if (!string.IsNullOrWhiteSpace(interview.LocationOrLink))
+                    {
+                        <div>
+                            @if (IsWebLink(interview.LocationOrLink))
+                            {
+                                <a href="@interview.LocationOrLink" target="_blank" rel="noopener noreferrer">@interview.LocationOrLink (opens in a new tab)</a>
+                            }
+                            else
+                            {
+                                @interview.LocationOrLink
+                            }
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(interview.Notes))
+                    {
+                        <div class="interview-notes">@interview.Notes</div>
+                    }
+
+                    @if (deletingId == interview.Id)
+                    {
+                        <div class="mt-2" role="alert">
+                            <span class="me-2">Delete this interview?</span>
+                            <button type="button" class="btn btn-sm btn-danger me-2" @onclick="() => DeleteAsync(interview.Id)">Yes, delete</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => deletingId = null">Keep it</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="mt-2">
+                            <button type="button" class="btn btn-sm btn-outline-primary me-2"
+                                    aria-label="@($"Edit interview on {FormatDate(interview.ScheduledAt)}")"
+                                    @onclick="() => StartEdit(interview)">Edit</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                    aria-label="@($"Delete interview on {FormatDate(interview.ScheduledAt)}")"
+                                    @onclick="() => deletingId = interview.Id">Delete</button>
+                        </div>
+                    }
+                </li>
+            }
+        </ul>
+    }
+
+    @if (form is null)
+    {
+        <button type="button" class="btn btn-primary" @onclick="StartAdd">Add interview</button>
+    }
+    else
+    {
+        <div class="interview-form">
+            <EditForm Model="form" OnValidSubmit="SaveAsync">
+                <DataAnnotationsValidator />
+                <h3>@(form.Id == 0 ? "Add interview" : "Edit interview")</h3>
+
+                <div role="alert" aria-live="polite">
+                    <ValidationSummary class="text-danger" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="interview-date">Date and time *</label>
+                    <InputDate id="interview-date" class="form-control" Type="InputDateType.DateTimeLocal"
+                               ParsingErrorMessage="Enter the interview date and time." @bind-Value="form.ScheduledAt" />
+                    <ValidationMessage For="() => form.ScheduledAt" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="interview-type">Type *</label>
+                    <InputSelect id="interview-type" class="form-select" @bind-Value="form.Type">
+                        @foreach (var type in InterviewTypes)
+                        {
+                            <option value="@type">@type</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="() => form.Type" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="interview-location">Location or meeting link</label>
+                    <InputText id="interview-location" class="form-control" @bind-Value="form.LocationOrLink" />
+                    <ValidationMessage For="() => form.LocationOrLink" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="interview-notes">Notes</label>
+                    <InputTextArea id="interview-notes" class="form-control" rows="3" @bind-Value="form.Notes" />
+                    <ValidationMessage For="() => form.Notes" />
+                </div>
+
+                <button type="submit" class="btn btn-primary me-2">Save interview</button>
+                <button type="button" class="btn btn-outline-primary" @onclick="() => form = null">Cancel</button>
+            </EditForm>
+        </div>
+    }
+</section>
+
+@code {
+    private static readonly string[] InterviewTypes = { "Phone", "Video", "On-site" };
+
+    [Parameter, EditorRequired] public int ApplicationId { get; set; }
+
+    private List<Interview>? interviews;
+    private Interview? form;      // null when the add/edit form is closed
+    private int? deletingId;      // the interview waiting for delete confirmation
+    private string? userId;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        interviews = userId is null
+            ? new()
+            : await InterviewService.GetForApplicationAsync(ApplicationId, userId);
+    }
+
+    private void StartAdd()
+    {
+        errorMessage = null;
+        form = new Interview
+        {
+            JobApplicationId = ApplicationId,
+            ScheduledAt = DateTime.Today.AddDays(1).AddHours(9),
+            Type = InterviewTypes[0]
+        };
+    }
+
+    private void StartEdit(Interview interview)
+    {
+        errorMessage = null;
+        // Edit a copy so Cancel leaves the list unchanged.
+        form = new Interview
+        {
+            Id = interview.Id,
+            JobApplicationId = interview.JobApplicationId,
+            ScheduledAt = interview.ScheduledAt,
+            Type = interview.Type,
+            LocationOrLink = interview.LocationOrLink,
+            Notes = interview.Notes
+        };
+    }
+
+    private async Task SaveAsync()
+    {
+        if (userId is null || form is null) return;
+
+        var saved = form.Id == 0
+            ? await InterviewService.CreateAsync(form, userId)
+            : await InterviewService.UpdateAsync(form, userId);
+
+        if (!saved)
+        {
+            errorMessage = "We couldn't save that interview. Please reload the page and try again.";
+            return;
+        }
+
+        errorMessage = null;
+        form = null;
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        if (userId is null) return;
+
+        var deleted = await InterviewService.DeleteAsync(id, userId);
+        errorMessage = deleted ? null : "We couldn't find that interview.";
+
+        deletingId = null;
+        if (form?.Id == id) form = null;
+        await LoadAsync();
+    }
+
+    private static string FormatDate(DateTime date)
+    {
+        return date.ToString("dd MMM yyyy, h:mm tt");
+    }
+
+    // Only http and https values become links.
+    private static bool IsWebLink(string value)
+    {
+        return Uri.TryCreate(value, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+    }
+}
