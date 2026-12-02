@@ -64,7 +64,7 @@ else
     </dl>
 
     <InterviewList @key="application.Id" ApplicationId="application.Id" />
-    @* TODO: add <ReminderList ApplicationId="application.Id" /> when Nathan pushes it *@
+    <ReminderList @key="@($"reminders-{application.Id}")" ApplicationId="application.Id" />
 }
 
 @code {
