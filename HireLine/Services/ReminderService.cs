@@ -62,6 +62,21 @@ public class ReminderService
         return true;
     }
 
+    /// <summary>Saves a new due date only. The dashboard uses this one.</summary>
+    /// <param name="id">Id of the reminder.</param>
+    /// <param name="dueDate">New due date.</param>
+    /// <param name="userId">Id of the logged-in user.</param>
+    /// <returns>False if the reminder is not found for this user.</returns>
+    public async Task<bool> UpdateAsync(int id, DateTime dueDate, string userId)
+    {
+        var existing = await FindAsync(id, userId);
+        if (existing == null) return false;
+
+        existing.DueDate = dueDate;
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
     /// <summary>Marks a reminder as done or not done.</summary>
     /// <param name="id">Id of the reminder.</param>
     /// <param name="isCompleted">True to mark it as done.</param>
