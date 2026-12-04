@@ -7,8 +7,235 @@
 
 
 <AuthorizeView>
-    <Authorized>
-        <a class="btn btn-primary" href="applications">Go to my applications</a>
+    <Authorized Context="authorizedContext">
+        @if (applications is null)
+        {
+            <p>Loading...</p>
+        }
+        else
+        {
+            <section class="dashboard-status-grid" aria-label="Applications by status">
+                @foreach (var status in applicationStatuses)
+                {
+                    <article class="dashboard-status-card">
+                        <span>@status</span>
+                        <strong>@applications.Count(application => application.Status == status)</strong>
+                    </article>
+                }
+            </section>
+
+            <div class="row g-4 dashboard-lists">
+                <section class="col-12 col-lg-7" aria-labelledby="interviews-heading">
+                    <div class="dashboard-panel h-100">
+                        <div class="dashboard-panel-heading">
+                            <div>
+                                <span class="dashboard-eyebrow">ON YOUR CALENDAR</span>
+                                <h2 id="interviews-heading">Upcoming interviews</h2>
+                            </div>
+                            <div class="dashboard-panel-actions">
+                                <span class="count-pill">@upcomingInterviews.Count</span>
+                                <button class="btn btn-sm btn-outline-primary" type="button"
+                                        disabled="@(applications.Count == 0)"
+                                        @onclick="() => showInterviewForm = !showInterviewForm">
+                                    Add interview
+                                </button>
+                            </div>
+                        </div>
+                        @if (upcomingInterviews.Count == 0)
+                        {
+                            <p class="dashboard-empty">No upcoming interviews. Add an interview date to an application to see it here.</p>
+                        }
+                        else
+                        {
+                            <ul class="dashboard-item-list">
+                                @foreach (var interview in upcomingInterviews)
+                                {
+                                    <li>
+                                        <a class="dashboard-item" href="@($"/applications/{interview.JobApplicationId}/interviews")">
+                                            <span class="dashboard-date">@interview.ScheduledAt.ToString("MMM d")</span>
+                                            <span class="dashboard-item-details">
+                                                <strong>@interview.JobApplication?.JobTitle</strong>
+                                                <span>@interview.JobApplication?.Company · @interview.Type</span>
+                                            </span>
+                                            <span class="dashboard-item-arrow" aria-hidden="true">→</span>
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        @if (showInterviewForm)
+                        {
+                            <EditForm Model="interviewEntry" OnValidSubmit="SaveInterviewAsync" class="dashboard-entry-form">
+                                <DataAnnotationsValidator />
+                                <h3>Add an interview</h3>
+                                <div class="mb-3">
+                                    <label class="form-label" for="dashboard-interview-application">Application</label>
+                                    <InputSelect id="dashboard-interview-application" class="form-select" @bind-Value="interviewEntry.ApplicationId">
+                                        <option value="">Select an application</option>
+                                        @foreach (var application in applications)
+                                        {
+                                            <option value="@application.Id">@application.JobTitle — @application.Company</option>
+                                        }
+                                    </InputSelect>
+                                    <ValidationMessage For="() => interviewEntry.ApplicationId" />
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="dashboard-interview-date">Date and time</label>
+                                    <InputDate id="dashboard-interview-date" class="form-control" Type="InputDateType.DateTimeLocal"
+                                               @bind-Value="interviewEntry.ScheduledAt" />
+                                    <ValidationMessage For="() => interviewEntry.ScheduledAt" />
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="dashboard-interview-type">Type</label>
+                                    <InputSelect id="dashboard-interview-type" class="form-select" @bind-Value="interviewEntry.Type">
+                                        <option value="">Select interview type</option>
+                                        @foreach (var type in interviewTypes)
+                                        {
+                                            <option value="@type">@type</option>
+                                        }
+                                    </InputSelect>
+                                    <ValidationMessage For="() => interviewEntry.Type" />
+                                </div>
+                                @if (interviewError is not null)
+                                {
+                                    <p class="text-danger" role="alert">@interviewError</p>
+                                }
+                                <button class="btn btn-primary me-2" type="submit">Save interview</button>
+                                <button class="btn btn-outline-primary" type="button" @onclick="CancelInterview">Cancel</button>
+                            </EditForm>
+                        }
+                    </div>
+                </section>
+
+                <section class="col-12 col-lg-5" aria-labelledby="follow-ups-heading">
+                    <div class="dashboard-panel h-100">
+                        <div class="dashboard-panel-heading">
+                            <div>
+                                <span class="dashboard-eyebrow">NEXT STEPS</span>
+                                <h2 id="follow-ups-heading">Follow-up reminders</h2>
+                            </div>
+                            <div class="dashboard-panel-actions">
+                                <span class="count-pill">@dueFollowUps.Count</span>
+                                <button class="btn btn-sm btn-outline-primary" type="button"
+                                        disabled="@(applications.Count == 0)"
+                                        @onclick="() => showReminderForm = !showReminderForm">
+                                    Add reminder
+                                </button>
+                            </div>
+                        </div>
+                        @if (dueFollowUps.Count == 0)
+                        {
+                            <p class="dashboard-empty">You're all caught up. No due follow-ups.</p>
+                        }
+                        else
+                        {
+                            <ul class="dashboard-item-list">
+                                @foreach (var reminder in dueFollowUps)
+                                {
+                                    var isOverdue = reminder.DueDate.Date < DateTime.Today;
+                                    var isDueToday = reminder.DueDate.Date == DateTime.Today;
+                                    <li class="dashboard-reminder-entry">
+                                        <div class="dashboard-reminder-row">
+                                            <a class="dashboard-item" href="@($"applications/edit/{reminder.JobApplicationId}")">
+                                                <span class="reminder-state @(isOverdue ? "reminder-overdue" : isDueToday ? "reminder-due" : "reminder-upcoming")">
+                                                    @(isOverdue ? "Overdue" : isDueToday ? "Due today" : "Upcoming")
+                                                </span>
+                                                <span class="dashboard-item-details">
+                                                    <strong>@reminder.JobApplication?.Company</strong>
+                                                    <span>@reminder.JobApplication?.JobTitle · @reminder.DueDate.ToString("MMM d")</span>
+                                                </span>
+                                                <span class="dashboard-item-arrow" aria-hidden="true">→</span>
+                                            </a>
+                                            @if (cancellingReminderId == reminder.Id)
+                                            {
+                                                <div class="dashboard-reminder-actions" role="group" aria-label="Confirm reminder cancellation">
+                                                    <span>Cancel this reminder?</span>
+                                                    <button class="btn btn-sm btn-danger" type="button" @onclick="() => DeleteReminderAsync(reminder.Id)">Yes, cancel</button>
+                                                    <button class="btn btn-sm btn-outline-primary" type="button" @onclick="() => cancellingReminderId = null">Keep reminder</button>
+                                                </div>
+                                            }
+                                            else if (editingReminderId != reminder.Id)
+                                            {
+                                                <div class="dashboard-reminder-actions">
+                                                    <button class="btn btn-sm btn-outline-primary" type="button"
+                                                            aria-label="@($"Modify date for reminder for {reminder.JobApplication?.Company}")"
+                                                            @onclick="() => StartEditingReminder(reminder)">
+                                                        Modify date
+                                                    </button>
+                                                    <button class="btn btn-sm btn-outline-danger" type="button"
+                                                            aria-label="@($"Cancel reminder for {reminder.JobApplication?.Company}")"
+                                                            @onclick="() => RequestReminderCancellation(reminder.Id)">
+                                                        Cancel reminder
+                                                    </button>
+                                                </div>
+                                            }
+                                        </div>
+                                        @if (editingReminderId == reminder.Id && reminderEdit is not null)
+                                        {
+                                            <EditForm Model="reminderEdit" OnValidSubmit="() => SaveReminderChangesAsync(reminder.Id)"
+                                                      class="dashboard-reminder-edit-form">
+                                                <DataAnnotationsValidator />
+                                                <div class="mb-2">
+                                                    <label class="form-label" for="@($"reminder-date-{reminder.Id}")">Due date</label>
+                                                    <InputDate id="@($"reminder-date-{reminder.Id}")" class="form-control"
+                                                               @bind-Value="reminderEdit.DueDate" />
+                                                    <ValidationMessage For="() => reminderEdit.DueDate" />
+                                                </div>
+                                                @if (reminderActionErrorId == reminder.Id && reminderActionError is not null)
+                                                {
+                                                    <p class="text-danger" role="alert">@reminderActionError</p>
+                                                }
+                                                <button class="btn btn-sm btn-primary me-2" type="submit">Save date</button>
+                                                <button class="btn btn-sm btn-outline-primary" type="button" @onclick="CancelEditingReminder">Cancel</button>
+                                            </EditForm>
+                                        }
+                                        @if (reminderActionErrorId == reminder.Id && reminderActionError is not null
+                                            && editingReminderId != reminder.Id)
+                                        {
+                                            <p class="text-danger" role="alert">@reminderActionError</p>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        @if (showReminderForm)
+                        {
+                            <EditForm Model="reminderEntry" OnValidSubmit="SaveReminderAsync" class="dashboard-entry-form">
+                                <DataAnnotationsValidator />
+                                <h3>Add a follow-up reminder</h3>
+                                <div class="mb-3">
+                                    <label class="form-label" for="dashboard-reminder-application">Application</label>
+                                    <InputSelect id="dashboard-reminder-application" class="form-select" @bind-Value="reminderEntry.ApplicationId">
+                                        <option value="">Select an application</option>
+                                        @foreach (var application in applications)
+                                        {
+                                            <option value="@application.Id">@application.JobTitle — @application.Company</option>
+                                        }
+                                    </InputSelect>
+                                    <ValidationMessage For="() => reminderEntry.ApplicationId" />
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="dashboard-reminder-date">Due date</label>
+                                    <InputDate id="dashboard-reminder-date" class="form-control" @bind-Value="reminderEntry.DueDate" />
+                                    <ValidationMessage For="() => reminderEntry.DueDate" />
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="dashboard-reminder-note">Reminder</label>
+                                    <InputText id="dashboard-reminder-note" class="form-control" @bind-Value="reminderEntry.Note" />
+                                    <ValidationMessage For="() => reminderEntry.Note" />
+                                </div>
+                                @if (reminderError is not null)
+                                {
+                                    <p class="text-danger" role="alert">@reminderError</p>
+                                }
+                                <button class="btn btn-primary me-2" type="submit">Save reminder</button>
+                                <button class="btn btn-outline-primary" type="button" @onclick="CancelReminder">Cancel</button>
+                            </EditForm>
+                        }
+                    </div>
+                </section>
+            </div>
+        }
     </Authorized>
     <NotAuthorized>
         <p>Create an account or log in to start tracking your applications.</p>

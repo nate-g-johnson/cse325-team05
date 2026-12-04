@@ -13,6 +13,8 @@ public class InterviewService
 {
     private readonly ApplicationDbContext _db;
 
+    /// <summary>Initializes the service with database access.</summary>
+    /// <param name="db">The database context used to read and update interviews.</param>
     public InterviewService(ApplicationDbContext db)
     {
         _db = db;

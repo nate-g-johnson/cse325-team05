@@ -12,6 +12,8 @@ public class JobApplicationService
 {
     private readonly ApplicationDbContext _db;
 
+    /// <summary>Initializes the service with database access.</summary>
+    /// <param name="db">The database context used to read and update applications.</param>
     public JobApplicationService(ApplicationDbContext db)
     {
         _db = db;
@@ -23,6 +25,21 @@ public class JobApplicationService
     public async Task<List<JobApplication>> GetAllAsync(string userId)
     {
         return await _db.JobApplications
+            .Where(a => a.UserId == userId)
+            .OrderByDescending(a => a.DateApplied)
+            .ToListAsync();
+    }
+
+    /// <summary>Gets the user's applications with their interviews and reminders.</summary>
+    /// <param name="userId">Id of the logged-in user.</param>
+    /// <returns>The user's applications and related dashboard data.</returns>
+    public async Task<List<JobApplication>> GetForUserAsync(string userId)
+    {
+        return await _db.JobApplications
+            .AsNoTracking()
+            .Include(a => a.Interviews)
+            .Include(a => a.Reminders)
+            .AsSplitQuery()
             .Where(a => a.UserId == userId)
             .OrderByDescending(a => a.DateApplied)
             .ToListAsync();

@@ -4,10 +4,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HireLine.Data;
 
-// Adds a demo user and some sample applications so the app has data to show.
-// Only called in Development (see Program.cs).
+/// <summary>Creates a development-only demo user and sample job-tracking data.</summary>
 public static class SeedData
 {
+    /// <summary>Creates the configured demo user and sample applications if they do not exist.</summary>
+    /// <param name="services">The service provider used to resolve identity and database services.</param>
+    /// <param name="config">The application configuration containing demo-user credentials.</param>
+    /// <returns>A task that represents the asynchronous seeding operation.</returns>
     public static async Task InitializeAsync(IServiceProvider services, IConfiguration config)
     {
         var email = config["SeedUser:Email"];
