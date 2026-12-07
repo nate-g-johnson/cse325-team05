@@ -69,7 +69,7 @@
                                 @foreach (var interview in upcomingInterviews)
                                 {
                                     <li>
-                                        <a class="dashboard-item" href="@($"/applications/{interview.JobApplicationId}/interviews")">
+                                        <a class="dashboard-item" href="@($"applications/{interview.JobApplicationId}")">
                                             <span class="dashboard-date">@interview.ScheduledAt.ToString("MMM d")</span>
                                             <span class="dashboard-item-details">
                                                 <strong>@interview.JobApplication?.JobTitle</strong>
@@ -154,7 +154,7 @@
                                     var isDueToday = reminder.DueDate.Date == DateTime.Today;
                                     <li class="dashboard-reminder-entry">
                                         <div class="dashboard-reminder-row">
-                                            <a class="dashboard-item" href="@($"applications/edit/{reminder.JobApplicationId}")">
+                                            <a class="dashboard-item" href="@($"applications/{reminder.JobApplicationId}")">
                                                 <span class="reminder-state @(isOverdue ? "reminder-overdue" : isDueToday ? "reminder-due" : "reminder-upcoming")">
                                                     @(isOverdue ? "Overdue" : isDueToday ? "Due today" : "Upcoming")
                                                 </span>

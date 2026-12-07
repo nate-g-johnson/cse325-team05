@@ -49,6 +49,7 @@ Email reminders could be a stretch goal if we have time.
 ## Links
 
 - [Live site](https://hireline-team05-f6eeerdaech5b5c8.norwayeast-01.azurewebsites.net/)
+- [User guide](docs/USER_GUIDE.md): getting started and how to use HireLine
 - [Trello board](https://trello.com/b/FRXmtYrF/cse325-team-05)
 
 ## Style Guide
