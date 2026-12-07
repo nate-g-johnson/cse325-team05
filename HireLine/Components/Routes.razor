@@ -1,4 +1,6 @@
 ﻿@using HireLine.Components.Account.Shared
+@* Default tab title. A page's own <PageTitle> replaces it; pages that are not prerendered keep this one. *@
+<PageTitle>HireLine</PageTitle>
 <Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
     <Found Context="routeData">
         <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
