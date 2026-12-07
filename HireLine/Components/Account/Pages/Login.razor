@@ -89,6 +89,7 @@
         }
     }
 
+    /// <summary>Signs in with a passkey or password and redirects based on the sign-in result.</summary>
     public async Task LoginUser()
     {
         if (!string.IsNullOrEmpty(Input.Passkey?.Error))

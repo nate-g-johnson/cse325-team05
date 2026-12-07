@@ -66,6 +66,8 @@
         Input ??= new();
     }
 
+    /// <summary>Creates an account and signs in or requests email confirmation.</summary>
+    /// <param name="editContext">The form context used to submit the registration.</param>
     public async Task RegisterUser(EditContext editContext)
     {
         var user = CreateUser();

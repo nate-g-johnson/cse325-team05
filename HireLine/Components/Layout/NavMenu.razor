@@ -71,6 +71,7 @@
         StateHasChanged();
     }
 
+    /// <summary>Stops listening for navigation changes when the menu is disposed.</summary>
     public void Dispose()
     {
         NavigationManager.LocationChanged -= OnLocationChanged;

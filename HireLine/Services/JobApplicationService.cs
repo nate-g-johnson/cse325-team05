@@ -12,6 +12,8 @@ public class JobApplicationService
 {
     private readonly ApplicationDbContext _db;
 
+    /// <summary>Initializes the service with database access.</summary>
+    /// <param name="db">The database context used to read and update applications.</param>
     public JobApplicationService(ApplicationDbContext db)
     {
         _db = db;

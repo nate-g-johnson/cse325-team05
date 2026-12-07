@@ -13,6 +13,8 @@ public class ReminderService
 {
     private readonly ApplicationDbContext _db;
 
+    /// <summary>Initializes the service with database access.</summary>
+    /// <param name="db">The database context used to read and update reminders.</param>
     public ReminderService(ApplicationDbContext db)
     {
         _db = db;

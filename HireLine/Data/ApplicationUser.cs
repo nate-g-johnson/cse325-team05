@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace HireLine.Data;
 
-// Add profile data for application users by adding properties to the ApplicationUser class
+/// <summary>Represents a HireLine user and their identity data.</summary>
 public class ApplicationUser : IdentityUser
 {
 }
