@@ -17,4 +17,7 @@ public class Reminder
     public string Note { get; set; } = string.Empty;
 
     public bool IsCompleted { get; set; }
+
+    /// <summary>True when the reminder is not done and its due date has passed. Not stored in the database.</summary>
+    public bool IsOverdue => !IsCompleted && DueDate.Date < DateTime.Today;
 }
