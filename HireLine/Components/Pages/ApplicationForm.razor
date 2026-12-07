@@ -1,6 +1,8 @@
 @page "/applications/new"
 @page "/applications/edit/{Id:int}"
-@rendermode InteractiveServer
+@* No prerendering: Blazor prerenders <select> with a value attribute, which fails W3C validation.
+   This also stops the data loading twice on the first visit. *@
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
 @attribute [Authorize]
 @using Microsoft.AspNetCore.Authorization
 @using System.Security.Claims

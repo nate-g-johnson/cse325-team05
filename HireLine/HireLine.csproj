@@ -12,6 +12,19 @@
     <None Update="Data\app.db" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
+  <!-- Scoped CSS (.razor.css) normally marks elements with attributes like "b-abc123",
+       which the W3C HTML validator reports as errors. A "data-" name is valid HTML. -->
+  <ItemGroup>
+    <None Update="Components\Layout\MainLayout.razor.css" CssScope="data-hl-main-layout" />
+    <None Update="Components\Layout\NavMenu.razor.css" CssScope="data-hl-nav-menu" />
+    <None Update="Components\Layout\ReconnectModal.razor.css" CssScope="data-hl-reconnect" />
+    <None Update="Components\Pages\ApplicationForm.razor.css" CssScope="data-hl-application-form" />
+    <None Update="Components\Pages\Applications.razor.css" CssScope="data-hl-applications" />
+    <None Update="Components\Pages\Home.razor.css" CssScope="data-hl-home" />
+    <None Update="Components\Pages\InterviewList.razor.css" CssScope="data-hl-interviews" />
+    <None Update="Components\Pages\ReminderList.razor.css" CssScope="data-hl-reminders" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="10.0.15" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15" />
