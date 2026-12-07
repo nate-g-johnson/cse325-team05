@@ -79,11 +79,12 @@ else
                         <td>@(app.Location ?? "-")</td>
                         <td>@FormatDate(app.DateApplied)</td>
                         <td><span class="@BadgeClass(app.Status)">@app.Status</span></td>
-    
+                    
                         <td>
-                            <a href="applications/@app.Id">Details</a> ·
-                            <a href="applications/edit/@app.Id">Edit</a> ·
+                            <a href="applications/@app.Id" aria-label="Details for @app.JobTitle at @app.Company">Details</a> ·
+                            <a href="applications/edit/@app.Id" aria-label="Edit @app.JobTitle at @app.Company">Edit</a> ·
                             <button type="button" class="btn btn-link p-0 align-baseline text-danger"
+                                    aria-label="Delete @app.JobTitle at @app.Company"
                                     @onclick="() => HandleDelete(app)">Delete</button>
                         </td>
 
@@ -111,10 +112,11 @@ else
                     @(app.Location ?? "No location") · @FormatDate(app.DateApplied)
                 </div>
 
-                <a href="applications/@app.Id" class="small">Details</a> ·
-                <a href="applications/edit/@app.Id" class="small">Edit</a> ·
+                <a href="applications/@app.Id" class="small" aria-label="Details for @app.JobTitle at @app.Company">Details</a>
+                ·
+                <a href="applications/edit/@app.Id" class="small" aria-label="Edit @app.JobTitle at @app.Company">Edit</a> ·
                 <button type="button" class="btn btn-link p-0 small text-danger"
-                        @onclick="() => HandleDelete(app)">Delete</button>
+                        aria-label="Delete @app.JobTitle at @app.Company" @onclick="() => HandleDelete(app)">Delete</button>
                
             </div>
         }
